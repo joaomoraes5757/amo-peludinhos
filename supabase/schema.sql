@@ -47,7 +47,7 @@ create table if not exists solicitacoes (
   telefone text not null check (length(trim(telefone)) >= 8),
   email text not null check (email like '%_@_%._%'),
   cidade text not null check (length(trim(cidade)) > 1),
-  situacao text not null default 'Pendente' check (situacao in ('Pendente', 'Concluído')),
+  situacao text not null default 'Pendente' check (situacao in ('Pendente', 'Adotou', 'Não adotou', 'Concluído')), -- 'Concluído' é legado, não é mais usado
   criado_em timestamptz not null default now()
 );
 

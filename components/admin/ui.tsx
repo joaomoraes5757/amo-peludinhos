@@ -47,6 +47,8 @@ const cores: Record<string, string> = {
   Adotado: "bg-azul-suave text-azul-escuro",
   Pendente: "bg-amber-100 text-amber-800",
   Concluído: "bg-green-100 text-green-800",
+  Adotou: "bg-green-100 text-green-800",
+  "Não adotou": "bg-neutral-200 text-neutral-700",
 };
 
 export function Etiqueta({ valor }: { valor: string }) {

@@ -5,7 +5,7 @@ import { supabaseServidor } from "@/lib/supabase-server";
 
 export const dynamic = "force-dynamic";
 
-const SITUACOES = ["Pendente", "Concluído"];
+const SITUACOES = ["Pendente", "Adotou", "Não adotou"];
 
 export default async function Solicitacoes({ searchParams }: { searchParams: Promise<{ situacao?: string }> }) {
   const sp = await searchParams;

@@ -17,7 +17,7 @@ export type Solicitacao = {
   telefone: string;
   email: string;
   cidade: string;
-  situacao: "Pendente" | "Concluído";
+  situacao: "Pendente" | "Adotou" | "Não adotou" | "Concluído"; // "Concluído" é legado
   criado_em: string;
   animais: { codigo: string; nome: string } | null;
 };
@@ -25,7 +25,7 @@ export type Solicitacao = {
 export default function CartaoSolicitacao({ s }: { s: Solicitacao }) {
   const [editando, setEditando] = useState(false);
   const [estado, acao, salvando] = useActionState<EstadoSolicitacao, FormData>(editarSolicitacao, {});
-  const concluida = s.situacao === "Concluído";
+  const pendente = s.situacao === "Pendente";
   const zap = s.telefone.replace(/\D/g, "");
   // Telefone já com 55 (ex.: +55 47 9...) não leva outro 55 na frente.
   const numeroZap = zap.length >= 12 && zap.startsWith("55") ? zap : `55${zap}`;
@@ -56,7 +56,7 @@ export default function CartaoSolicitacao({ s }: { s: Solicitacao }) {
       </dl>
 
       <div className="mt-5 flex flex-wrap gap-2">
-        {s.animais && !concluida && (
+        {s.animais && pendente && (
           <BotaoConfirmar
             action={adotarDaSolicitacao.bind(null, s.id)}
             mensagem={`Registrar a adoção de ${s.animais.nome} para ${s.nome}? O animal passa a “Adotado” e sai do site.`}
@@ -65,15 +65,23 @@ export default function CartaoSolicitacao({ s }: { s: Solicitacao }) {
             Registrar adoção
           </BotaoConfirmar>
         )}
-        <BotaoConfirmar
-          action={atualizarSolicitacao.bind(null, s.id, concluida ? "Pendente" : "Concluído")}
-          mensagem={concluida ? "Voltar esta solicitação para Pendente?" : "Marcar como concluída?"}
-          className={`rounded-full px-5 py-2.5 text-sm font-bold ${
-            concluida ? "border border-borda text-texto hover:bg-neutral-50" : "bg-rosa text-white hover:bg-rosa-escuro"
-          }`}
-        >
-          {concluida ? "Reabrir" : "Marcar como concluído"}
-        </BotaoConfirmar>
+        {pendente ? (
+          <BotaoConfirmar
+            action={atualizarSolicitacao.bind(null, s.id, "Não adotou")}
+            mensagem={`Marcar que ${s.nome} NÃO adotou? O animal continua no site.`}
+            className="rounded-full bg-rosa px-5 py-2.5 text-sm font-bold text-white hover:bg-rosa-escuro"
+          >
+            Não adotou
+          </BotaoConfirmar>
+        ) : (
+          <BotaoConfirmar
+            action={atualizarSolicitacao.bind(null, s.id, "Pendente")}
+            mensagem="Voltar esta solicitação para Pendente? (Se já havia uma adoção registrada, ela continua no histórico.)"
+            className="rounded-full border border-borda px-5 py-2.5 text-sm font-bold text-texto hover:bg-neutral-50"
+          >
+            Reabrir
+          </BotaoConfirmar>
+        )}
         {zap.length >= 10 && (
           <a
             href={`https://wa.me/${numeroZap}?text=${encodeURIComponent(mensagem)}`}

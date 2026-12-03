@@ -149,7 +149,7 @@ export async function excluirFoto(id: string) {
 
 /* ---------------- Solicitações (RF14, RF15, RF22, RF23) ---------------- */
 
-export async function atualizarSolicitacao(id: string, situacao: "Pendente" | "Concluído") {
+export async function atualizarSolicitacao(id: string, situacao: "Pendente" | "Adotou" | "Não adotou") {
   await equipe();
   const db = await supabaseServidor();
   await db.from("solicitacoes").update({ situacao }).eq("id", id);
@@ -210,7 +210,7 @@ export async function registrarAdocao(_: EstadoAdocao, fd: FormData): Promise<Es
   if (error) return { erro: "Não foi possível registrar a adoção." };
 
   await db.from("animais").update({ situacao: "Adotado" }).eq("id", animal.id); // RN02
-  if (solicitacao) await db.from("solicitacoes").update({ situacao: "Concluído" }).eq("id", solicitacao);
+  if (solicitacao) await db.from("solicitacoes").update({ situacao: "Adotou" }).eq("id", solicitacao);
 
   atualizarTelas();
   redirect("/admin/adocoes?registrada=1");
@@ -329,6 +329,6 @@ export async function adotarDaSolicitacao(id: string) {
   if (error) return;
 
   await db.from("animais").update({ situacao: "Adotado" }).eq("id", animal.id);
-  await db.from("solicitacoes").update({ situacao: "Concluído" }).eq("id", s.id);
+  await db.from("solicitacoes").update({ situacao: "Adotou" }).eq("id", s.id);
   atualizarTelas();
 }
