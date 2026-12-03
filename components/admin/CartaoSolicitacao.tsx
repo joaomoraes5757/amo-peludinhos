@@ -1,6 +1,9 @@
 "use client";
 
+import Image from "next/image";
+import Link from "next/link";
 import { useActionState, useState } from "react";
+import { urlFoto } from "@/lib/supabase";
 import {
   adotarDaSolicitacao,
   atualizarSolicitacao,
@@ -19,13 +22,14 @@ export type Solicitacao = {
   cidade: string;
   situacao: "Pendente" | "Adotou" | "Não adotou" | "Concluído"; // "Concluído" é legado
   criado_em: string;
-  animais: { codigo: string; nome: string } | null;
+  animais: { codigo: string; nome: string; fotos?: { caminho: string; ordem: number }[] } | null;
 };
 
 export default function CartaoSolicitacao({ s }: { s: Solicitacao }) {
   const [editando, setEditando] = useState(false);
   const [estado, acao, salvando] = useActionState<EstadoSolicitacao, FormData>(editarSolicitacao, {});
   const pendente = s.situacao === "Pendente";
+  const foto = [...(s.animais?.fotos ?? [])].sort((a, b) => a.ordem - b.ordem)[0]?.caminho;
   const zap = s.telefone.replace(/\D/g, "");
   // Telefone já com 55 (ex.: +55 47 9...) não leva outro 55 na frente.
   const numeroZap = zap.length >= 12 && zap.startsWith("55") ? zap : `55${zap}`;
@@ -51,7 +55,28 @@ export default function CartaoSolicitacao({ s }: { s: Solicitacao }) {
         <div><dt className="font-bold text-sutil">E-mail</dt><dd className="break-all">{s.email}</dd></div>
         <div className="sm:col-span-2">
           <dt className="font-bold text-sutil">Animal de interesse</dt>
-          <dd>{s.animais ? `${s.animais.nome} (${s.animais.codigo})` : "Não informado"}</dd>
+          {s.animais ? (
+            <dd className="mt-2">
+              <Link
+                href={`/admin/animais/${s.animais.codigo}`}
+                className="inline-flex items-center gap-3 rounded-2xl border border-borda bg-creme p-2 pr-4 transition-colors hover:border-rosa/50"
+              >
+                <span className="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-rosa-suave">
+                  {foto ? (
+                    <Image src={urlFoto(foto)} alt={`Foto de ${s.animais.nome}`} fill sizes="64px" className="object-cover" />
+                  ) : (
+                    <span aria-hidden className="text-2xl opacity-50">🐾</span>
+                  )}
+                </span>
+                <span>
+                  <span className="block font-display text-lg font-bold text-tinta">{s.animais.nome}</span>
+                  <span className="block text-xs font-extrabold tracking-wider text-rosa">{s.animais.codigo}</span>
+                </span>
+              </Link>
+            </dd>
+          ) : (
+            <dd>Não informado</dd>
+          )}
         </div>
       </dl>
 

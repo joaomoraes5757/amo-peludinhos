@@ -14,7 +14,7 @@ export default async function Solicitacoes({ searchParams }: { searchParams: Pro
   const db = await supabaseServidor();
   let q = db
     .from("solicitacoes")
-    .select("id,nome,telefone,email,cidade,situacao,criado_em,animais(codigo,nome)")
+    .select("id,nome,telefone,email,cidade,situacao,criado_em,animais(codigo,nome,fotos(caminho,ordem))")
     .order("criado_em", { ascending: false });
   if (filtro) q = q.eq("situacao", filtro);
   const { data } = await q;
