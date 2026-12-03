@@ -1,0 +1,215 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { supabaseServidor, usuarioDaEquipe } from "@/lib/supabase-server";
+
+const ESPECIES = ["Cão", "Gato"];
+const SEXOS = ["Macho", "Fêmea"];
+const PORTES = ["Pequeno", "Médio", "Grande"];
+const SITUACOES = ["Disponível", "Em processo", "Adotado"];
+
+async function equipe() {
+  const u = await usuarioDaEquipe();
+  if (!u) redirect("/admin/login");
+  return u;
+}
+
+function atualizarTelas() {
+  revalidatePath("/");
+  revalidatePath("/animais");
+  revalidatePath("/admin", "layout");
+}
+
+const texto = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
+
+/* ---------------- Entrar / sair (RF19) ---------------- */
+
+export type EstadoLogin = { erro?: string };
+
+export async function entrar(_: EstadoLogin, fd: FormData): Promise<EstadoLogin> {
+  const email = texto(fd, "email");
+  const senha = String(fd.get("senha") ?? "");
+  if (!email || !senha) return { erro: "Informe e-mail e senha." };
+
+  const db = await supabaseServidor();
+  const { error } = await db.auth.signInWithPassword({ email, password: senha });
+  if (error) return { erro: "E-mail ou senha inválidos." };
+
+  const u = await usuarioDaEquipe();
+  if (!u) {
+    await db.auth.signOut();
+    return { erro: "Este usuário não tem acesso à área da equipe." };
+  }
+  redirect("/admin");
+}
+
+export async function sair() {
+  const db = await supabaseServidor();
+  await db.auth.signOut();
+  redirect("/admin/login");
+}
+
+/* ---------------- Animais (RF01–RF07, RF21) ---------------- */
+
+export type EstadoAnimal = {
+  erros: Partial<Record<"nome" | "especie" | "sexo" | "idade" | "porte" | "situacao" | "geral", string>>;
+  valores: Record<string, string>;
+};
+
+export async function salvarAnimal(_: EstadoAnimal, fd: FormData): Promise<EstadoAnimal> {
+  await equipe();
+  const codigo = texto(fd, "codigo");
+  const v = {
+    nome: texto(fd, "nome"),
+    especie: texto(fd, "especie"),
+    sexo: texto(fd, "sexo"),
+    idade: texto(fd, "idade"),
+    porte: texto(fd, "porte"),
+    caracteristicas: texto(fd, "caracteristicas"),
+    saude: texto(fd, "saude"),
+    situacao: texto(fd, "situacao") || "Disponível",
+  };
+
+  const erros: EstadoAnimal["erros"] = {};
+  if (v.nome.length < 2) erros.nome = "Informe o nome do animal.";
+  if (!ESPECIES.includes(v.especie)) erros.especie = "Escolha cão ou gato.";
+  if (!SEXOS.includes(v.sexo)) erros.sexo = "Escolha o sexo.";
+  if (!v.idade) erros.idade = "Informe a idade aproximada. Ex.: 2 anos.";
+  if (!PORTES.includes(v.porte)) erros.porte = "Escolha o porte.";
+  if (!SITUACOES.includes(v.situacao)) erros.situacao = "Escolha a situação.";
+  if (Object.keys(erros).length) return { erros, valores: v };
+
+  const db = await supabaseServidor();
+  let codigoFinal = codigo;
+
+  if (codigo) {
+    const { error } = await db.from("animais").update(v).eq("codigo", codigo);
+    if (error) return { erros: { geral: "Não foi possível salvar. Tente de novo." }, valores: v };
+  } else {
+    const { data, error } = await db.from("animais").insert(v).select("codigo").single();
+    if (error || !data) return { erros: { geral: "Não foi possível cadastrar. Tente de novo." }, valores: v };
+    codigoFinal = data.codigo;
+  }
+
+  atualizarTelas();
+  redirect(`/admin/animais/${codigoFinal}?salvo=1`);
+}
+
+export async function mudarSituacaoAnimal(codigo: string, situacao: string) {
+  await equipe();
+  if (!SITUACOES.includes(situacao)) return;
+  const db = await supabaseServidor();
+  await db.from("animais").update({ situacao }).eq("codigo", codigo);
+  atualizarTelas();
+}
+
+export async function excluirAnimal(codigo: string) {
+  await equipe();
+  const db = await supabaseServidor();
+  const { data: animal } = await db.from("animais").select("id").eq("codigo", codigo).maybeSingle();
+  if (!animal) redirect("/admin/animais");
+
+  const { data: fotos } = await db.from("fotos").select("caminho").eq("animal_id", animal.id);
+  const arquivos = (fotos ?? []).map((f) => f.caminho).filter((c: string) => !c.startsWith("/") && !c.startsWith("http"));
+  if (arquivos.length) await db.storage.from("fotos").remove(arquivos);
+
+  const { error } = await db.from("animais").delete().eq("id", animal.id);
+  if (error) redirect(`/admin/animais/${codigo}?erro=excluir`);
+
+  atualizarTelas();
+  redirect("/admin/animais?excluido=1");
+}
+
+/* ---------------- Fotos (RF03) ---------------- */
+
+export async function registrarFoto(codigo: string, caminho: string) {
+  await equipe();
+  const db = await supabaseServidor();
+  const { data: animal } = await db.from("animais").select("id").eq("codigo", codigo).maybeSingle();
+  if (!animal) return { ok: false };
+  const { count } = await db.from("fotos").select("id", { count: "exact", head: true }).eq("animal_id", animal.id);
+  const { error } = await db.from("fotos").insert({ animal_id: animal.id, caminho, ordem: count ?? 0 });
+  atualizarTelas();
+  return { ok: !error };
+}
+
+export async function excluirFoto(id: string) {
+  await equipe();
+  const db = await supabaseServidor();
+  const { data: foto } = await db.from("fotos").select("caminho").eq("id", id).maybeSingle();
+  if (foto && !foto.caminho.startsWith("/") && !foto.caminho.startsWith("http")) {
+    await db.storage.from("fotos").remove([foto.caminho]);
+  }
+  await db.from("fotos").delete().eq("id", id);
+  atualizarTelas();
+}
+
+/* ---------------- Solicitações (RF14, RF15, RF22, RF23) ---------------- */
+
+export async function atualizarSolicitacao(id: string, situacao: "Pendente" | "Concluído") {
+  await equipe();
+  const db = await supabaseServidor();
+  await db.from("solicitacoes").update({ situacao }).eq("id", id);
+  atualizarTelas();
+}
+
+export async function excluirSolicitacao(id: string) {
+  await equipe();
+  const db = await supabaseServidor();
+  await db.from("solicitacoes").delete().eq("id", id);
+  atualizarTelas();
+}
+
+export type EstadoSolicitacao = { ok?: boolean; erro?: string };
+
+export async function editarSolicitacao(_: EstadoSolicitacao, fd: FormData): Promise<EstadoSolicitacao> {
+  await equipe();
+  const dados = {
+    nome: texto(fd, "nome"),
+    telefone: texto(fd, "telefone"),
+    email: texto(fd, "email"),
+    cidade: texto(fd, "cidade"),
+  };
+  if (dados.nome.length < 2 || dados.cidade.length < 2) return { erro: "Confira nome e cidade." };
+  if (dados.telefone.replace(/\D/g, "").length < 10) return { erro: "Telefone com DDD, por favor." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dados.email)) return { erro: "E-mail inválido." };
+
+  const db = await supabaseServidor();
+  const { error } = await db.from("solicitacoes").update(dados).eq("id", texto(fd, "id"));
+  if (error) return { erro: "Não foi possível salvar." };
+  atualizarTelas();
+  return { ok: true };
+}
+
+/* ---------------- Adoções (RF16, RF17, RN01, RN02) ---------------- */
+
+export type EstadoAdocao = { erro?: string };
+
+export async function registrarAdocao(_: EstadoAdocao, fd: FormData): Promise<EstadoAdocao> {
+  await equipe();
+  const codigo = texto(fd, "animal");
+  const solicitacao = texto(fd, "solicitacao");
+  const data = texto(fd, "data");
+  if (!codigo) return { erro: "Escolha o animal adotado." };
+  if (!data) return { erro: "Informe a data da adoção." };
+
+  const db = await supabaseServidor();
+  const { data: animal } = await db.from("animais").select("id,situacao").eq("codigo", codigo).maybeSingle();
+  if (!animal) return { erro: "Animal não encontrado." };
+  if (animal.situacao === "Adotado") return { erro: "Este animal já consta como adotado." };
+
+  const { error } = await db.from("adocoes").insert({
+    animal_id: animal.id,
+    solicitacao_id: solicitacao || null,
+    concluida_em: data,
+    observacoes: texto(fd, "observacoes"),
+  });
+  if (error) return { erro: "Não foi possível registrar a adoção." };
+
+  await db.from("animais").update({ situacao: "Adotado" }).eq("id", animal.id); // RN02
+  if (solicitacao) await db.from("solicitacoes").update({ situacao: "Concluído" }).eq("id", solicitacao);
+
+  atualizarTelas();
+  redirect("/admin/adocoes?registrada=1");
+}

@@ -1,0 +1,105 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import {
+  atualizarSolicitacao,
+  editarSolicitacao,
+  excluirSolicitacao,
+  type EstadoSolicitacao,
+} from "@/app/admin/actions";
+import BotaoConfirmar from "./BotaoConfirmar";
+import { Etiqueta, entradaAdmin } from "./ui";
+
+export type Solicitacao = {
+  id: string;
+  nome: string;
+  telefone: string;
+  email: string;
+  cidade: string;
+  situacao: "Pendente" | "Concluído";
+  criado_em: string;
+  animais: { codigo: string; nome: string } | null;
+};
+
+export default function CartaoSolicitacao({ s }: { s: Solicitacao }) {
+  const [editando, setEditando] = useState(false);
+  const [estado, acao, salvando] = useActionState<EstadoSolicitacao, FormData>(editarSolicitacao, {});
+  const concluida = s.situacao === "Concluído";
+  const zap = s.telefone.replace(/\D/g, "");
+
+  return (
+    <li className="rounded-3xl border border-borda bg-white shadow-[0_1px_2px_rgba(38,25,31,.04),0_12px_32px_rgba(201,81,138,.07)] p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="font-display text-xl font-bold text-tinta">{s.nome}</p>
+          <p className="text-sm text-sutil">
+            {new Date(s.criado_em).toLocaleDateString("pt-BR")} · {s.cidade}
+          </p>
+        </div>
+        <Etiqueta valor={s.situacao} />
+      </div>
+
+      <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+        <div><dt className="font-bold text-sutil">Telefone</dt><dd>{s.telefone}</dd></div>
+        <div><dt className="font-bold text-sutil">E-mail</dt><dd className="break-all">{s.email}</dd></div>
+        <div className="sm:col-span-2">
+          <dt className="font-bold text-sutil">Animal de interesse</dt>
+          <dd>{s.animais ? `${s.animais.nome} (${s.animais.codigo})` : "Não informado"}</dd>
+        </div>
+      </dl>
+
+      <div className="mt-5 flex flex-wrap gap-2">
+        <BotaoConfirmar
+          action={atualizarSolicitacao.bind(null, s.id, concluida ? "Pendente" : "Concluído")}
+          mensagem={concluida ? "Voltar esta solicitação para Pendente?" : "Marcar como concluída?"}
+          className={`rounded-full px-5 py-2.5 text-sm font-bold ${
+            concluida ? "border border-borda text-texto hover:bg-neutral-50" : "bg-rosa text-white hover:bg-rosa-escuro"
+          }`}
+        >
+          {concluida ? "Reabrir" : "Marcar como concluído"}
+        </BotaoConfirmar>
+        {zap.length >= 10 && (
+          <a
+            href={`https://wa.me/55${zap}`}
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-full border border-green-300 px-5 py-2.5 text-sm font-bold text-green-800 hover:bg-green-50"
+          >
+            Chamar no WhatsApp
+          </a>
+        )}
+        <button
+          type="button"
+          onClick={() => setEditando((v) => !v)}
+          className="rounded-full border border-borda px-5 py-2.5 text-sm font-bold text-texto hover:bg-neutral-50"
+        >
+          {editando ? "Fechar" : "Editar dados"}
+        </button>
+        <BotaoConfirmar
+          action={excluirSolicitacao.bind(null, s.id)}
+          mensagem={`Excluir a solicitação de ${s.nome}? Isso não pode ser desfeito.`}
+          className="rounded-full border border-red-200 px-5 py-2.5 text-sm font-bold text-red-700 hover:bg-red-50"
+        >
+          Excluir
+        </BotaoConfirmar>
+      </div>
+
+      {editando && (
+        <form action={acao} className="mt-5 grid gap-3 rounded-2xl bg-creme p-4 sm:grid-cols-2">
+          <input type="hidden" name="id" value={s.id} />
+          <input name="nome" defaultValue={s.nome} aria-label="Nome" className={entradaAdmin} />
+          <input name="telefone" defaultValue={s.telefone} aria-label="Telefone" className={entradaAdmin} />
+          <input name="email" defaultValue={s.email} aria-label="E-mail" className={entradaAdmin} />
+          <input name="cidade" defaultValue={s.cidade} aria-label="Cidade" className={entradaAdmin} />
+          <div className="flex items-center gap-3 sm:col-span-2">
+            <button disabled={salvando} className="rounded-full bg-rosa px-6 py-2.5 text-sm font-bold text-white hover:bg-rosa-escuro disabled:opacity-60">
+              {salvando ? "Salvando…" : "Salvar"}
+            </button>
+            {estado.erro && <p role="alert" className="text-sm font-bold text-red-700">{estado.erro}</p>}
+            {estado.ok && <p role="status" className="text-sm font-bold text-green-700">Salvo!</p>}
+          </div>
+        </form>
+      )}
+    </li>
+  );
+}
