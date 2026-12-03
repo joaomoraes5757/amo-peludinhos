@@ -26,6 +26,12 @@ export default function CartaoSolicitacao({ s }: { s: Solicitacao }) {
   const [estado, acao, salvando] = useActionState<EstadoSolicitacao, FormData>(editarSolicitacao, {});
   const concluida = s.situacao === "Concluído";
   const zap = s.telefone.replace(/\D/g, "");
+  // Telefone já com 55 (ex.: +55 47 9...) não leva outro 55 na frente.
+  const numeroZap = zap.length >= 12 && zap.startsWith("55") ? zap : `55${zap}`;
+  const primeiroNome = s.nome.trim().split(/\s+/)[0];
+  const mensagem = s.animais
+    ? `Olá, ${primeiroNome}! Aqui é da Amo Peludinhos Itajaí. Vimos que você tem interesse em adotar ${s.animais.nome} (código ${s.animais.codigo}). Podemos conversar sobre a adoção?`
+    : `Olá, ${primeiroNome}! Aqui é da Amo Peludinhos Itajaí. Recebemos o seu interesse em adotar um de nossos peludinhos. Podemos conversar sobre a adoção?`;
 
   return (
     <li className="rounded-3xl border border-borda bg-white shadow-[0_1px_2px_rgba(38,25,31,.04),0_12px_32px_rgba(201,81,138,.07)] p-5">
@@ -60,7 +66,7 @@ export default function CartaoSolicitacao({ s }: { s: Solicitacao }) {
         </BotaoConfirmar>
         {zap.length >= 10 && (
           <a
-            href={`https://wa.me/55${zap}`}
+            href={`https://wa.me/${numeroZap}?text=${encodeURIComponent(mensagem)}`}
             target="_blank"
             rel="noreferrer"
             className="rounded-full border border-green-300 px-5 py-2.5 text-sm font-bold text-green-800 hover:bg-green-50"
