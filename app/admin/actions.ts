@@ -1,7 +1,9 @@
 "use server";
 
+import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { supabaseAdmin, temChaveAdmin } from "@/lib/supabase-admin";
 import { supabaseServidor, usuarioDaEquipe } from "@/lib/supabase-server";
 
 const ESPECIES = ["Cão", "Gato"];
@@ -212,4 +214,70 @@ export async function registrarAdocao(_: EstadoAdocao, fd: FormData): Promise<Es
 
   atualizarTelas();
   redirect("/admin/adocoes?registrada=1");
+}
+
+/* ---------------- Equipe (RF20: só o Responsável) ---------------- */
+
+export type EstadoColaborador = {
+  erro?: string;
+  criado?: { nome: string; email: string; senha: string; perfil: string };
+};
+
+async function soResponsavel() {
+  const u = await usuarioDaEquipe();
+  if (!u || u.perfil.perfil !== "Responsável") redirect("/admin");
+  return u;
+}
+
+// Senha fácil de ditar: sem letras que se confundem (0/O, 1/l/I).
+function gerarSenha() {
+  const letras = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  return Array.from({ length: 10 }, () => letras[randomInt(letras.length)]).join("");
+}
+
+export async function criarColaborador(_: EstadoColaborador, fd: FormData): Promise<EstadoColaborador> {
+  await soResponsavel();
+  const nome = texto(fd, "nome");
+  const email = texto(fd, "email").toLowerCase();
+  const perfil = texto(fd, "perfil") === "Responsável" ? "Responsável" : "Colaborador";
+  const digitada = String(fd.get("senha") ?? "");
+
+  if (nome.length < 2) return { erro: "Informe o nome da pessoa." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { erro: "Informe um e-mail válido." };
+  if (digitada && digitada.length < 8) return { erro: "A senha precisa ter pelo menos 8 caracteres." };
+  if (!temChaveAdmin()) return { erro: "Falta configurar a chave de administrador do servidor." };
+
+  const senha = digitada || gerarSenha();
+  const admin = supabaseAdmin();
+
+  const { data, error } = await admin.auth.admin.createUser({ email, password: senha, email_confirm: true });
+  if (error || !data.user) {
+    const jaExiste = /already|registered|exists/i.test(error?.message ?? "");
+    return { erro: jaExiste ? "Já existe um acesso com este e-mail." : "Não foi possível criar o acesso. Tente de novo." };
+  }
+
+  const { error: erroPerfil } = await admin.from("perfis").insert({ id: data.user.id, nome, perfil });
+  if (erroPerfil) {
+    await admin.auth.admin.deleteUser(data.user.id); // não deixa acesso "sem perfil" para trás
+    return { erro: "Não foi possível salvar a pessoa. Tente de novo." };
+  }
+
+  revalidatePath("/admin/equipe");
+  return { criado: { nome, email, senha, perfil } };
+}
+
+export async function removerAcesso(id: string) {
+  const eu = await soResponsavel();
+  if (id === eu.perfil.id) return; // ninguém remove o próprio acesso
+
+  const db = await supabaseServidor();
+  const { data: alvo } = await db.from("perfis").select("perfil").eq("id", id).maybeSingle();
+  if (!alvo) return;
+  if (alvo.perfil === "Responsável") {
+    const { count } = await db.from("perfis").select("id", { count: "exact", head: true }).eq("perfil", "Responsável");
+    if ((count ?? 0) <= 1) return; // sempre sobra pelo menos um Responsável
+  }
+
+  await supabaseAdmin().auth.admin.deleteUser(id); // o perfil some junto (ON DELETE CASCADE)
+  revalidatePath("/admin/equipe");
 }
