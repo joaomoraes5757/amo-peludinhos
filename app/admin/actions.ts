@@ -309,3 +309,26 @@ export async function trocarSenha(_: EstadoSenha, fd: FormData): Promise<EstadoS
   if (error) return { erro: "Não foi possível trocar a senha. Tente de novo." };
   return { ok: true };
 }
+
+/* ---------------- Adoção direto do cartão do interessado ---------------- */
+
+// Uma ação só: registra a adoção, o animal vira Adotado (RN02) e a solicitação vira Concluída.
+export async function adotarDaSolicitacao(id: string) {
+  await equipe();
+  const db = await supabaseServidor();
+
+  const { data: s } = await db.from("solicitacoes").select("id,animal_id").eq("id", id).maybeSingle();
+  if (!s?.animal_id) return; // sem animal escolhido, use a tela Adoções
+  const { data: animal } = await db.from("animais").select("id,situacao").eq("id", s.animal_id).maybeSingle();
+  if (!animal || animal.situacao === "Adotado") return;
+
+  const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }); // AAAA-MM-DD
+  const { error } = await db
+    .from("adocoes")
+    .insert({ animal_id: animal.id, solicitacao_id: s.id, concluida_em: hoje, observacoes: "" });
+  if (error) return;
+
+  await db.from("animais").update({ situacao: "Adotado" }).eq("id", animal.id);
+  await db.from("solicitacoes").update({ situacao: "Concluído" }).eq("id", s.id);
+  atualizarTelas();
+}

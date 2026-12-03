@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import {
+  adotarDaSolicitacao,
   atualizarSolicitacao,
   editarSolicitacao,
   excluirSolicitacao,
@@ -55,6 +56,15 @@ export default function CartaoSolicitacao({ s }: { s: Solicitacao }) {
       </dl>
 
       <div className="mt-5 flex flex-wrap gap-2">
+        {s.animais && !concluida && (
+          <BotaoConfirmar
+            action={adotarDaSolicitacao.bind(null, s.id)}
+            mensagem={`Registrar a adoção de ${s.animais.nome} para ${s.nome}? O animal passa a “Adotado” e sai do site.`}
+            className="rounded-full bg-azul px-5 py-2.5 text-sm font-bold text-white hover:bg-azul-escuro"
+          >
+            Registrar adoção
+          </BotaoConfirmar>
+        )}
         <BotaoConfirmar
           action={atualizarSolicitacao.bind(null, s.id, concluida ? "Pendente" : "Concluído")}
           mensagem={concluida ? "Voltar esta solicitação para Pendente?" : "Marcar como concluída?"}

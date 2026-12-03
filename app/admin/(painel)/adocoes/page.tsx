@@ -29,7 +29,7 @@ export default async function Adocoes({
     .eq("situacao", "Pendente")
     .order("criado_em", { ascending: false });
 
-  const hoje = new Date().toLocaleDateString("sv-SE"); // AAAA-MM-DD
+  const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }); // AAAA-MM-DD
 
   return (
     <>
