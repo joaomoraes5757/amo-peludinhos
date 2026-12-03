@@ -281,3 +281,31 @@ export async function removerAcesso(id: string) {
   await supabaseAdmin().auth.admin.deleteUser(id); // o perfil some junto (ON DELETE CASCADE)
   revalidatePath("/admin/equipe");
 }
+
+/* ---------------- Minha conta: trocar a própria senha ---------------- */
+
+export type EstadoSenha = { ok?: boolean; erro?: string };
+
+export async function trocarSenha(_: EstadoSenha, fd: FormData): Promise<EstadoSenha> {
+  await equipe();
+  const atual = String(fd.get("atual") ?? "");
+  const nova = String(fd.get("nova") ?? "");
+  const confirmar = String(fd.get("confirmar") ?? "");
+
+  if (!atual) return { erro: "Informe a senha atual." };
+  if (nova.length < 8) return { erro: "A nova senha precisa ter pelo menos 8 caracteres." };
+  if (nova !== confirmar) return { erro: "A confirmação não é igual à nova senha." };
+  if (nova === atual) return { erro: "Escolha uma senha diferente da atual." };
+
+  const db = await supabaseServidor();
+  const { data } = await db.auth.getUser();
+  if (!data.user?.email) redirect("/admin/login");
+
+  // Confere a senha atual antes de trocar (protege se alguém usar o computador emprestado).
+  const { error: erroAtual } = await db.auth.signInWithPassword({ email: data.user.email, password: atual });
+  if (erroAtual) return { erro: "A senha atual está incorreta." };
+
+  const { error } = await db.auth.updateUser({ password: nova });
+  if (error) return { erro: "Não foi possível trocar a senha. Tente de novo." };
+  return { ok: true };
+}

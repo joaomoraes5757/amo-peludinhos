@@ -20,7 +20,7 @@ export default function FormColaborador({ ativo }: { ativo: boolean }) {
 
   if (estado.criado) {
     const c = estado.criado;
-    const msg = `Acesso à área da equipe da Amo Peludinhos\nSite: ${typeof window !== "undefined" ? window.location.origin : ""}/admin\nE-mail: ${c.email}\nSenha: ${c.senha}`;
+    const msg = `Acesso à área da equipe da Amo Peludinhos\nSite: ${typeof window !== "undefined" ? window.location.origin : ""}/admin\nE-mail: ${c.email}\nSenha: ${c.senha}\n\nDepois de entrar, você pode trocar a senha em "Minha conta".`;
     return (
       <div role="status" className={`${caixa} border-green-200 p-6`}>
         <p className="text-sm font-extrabold uppercase tracking-wider text-green-700">Acesso criado!</p>

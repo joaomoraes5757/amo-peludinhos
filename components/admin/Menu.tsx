@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconeCarta, IconeCasa, IconeEquipe, IconeInicio, IconePata } from "./Icones";
+import { IconeCarta, IconeCasa, IconeChave, IconeEquipe, IconeInicio, IconePata } from "./Icones";
 
 const itens = [
   { href: "/admin", rotulo: "Início", Icone: IconeInicio, exato: true },
@@ -10,6 +10,7 @@ const itens = [
   { href: "/admin/solicitacoes", rotulo: "Interessados", Icone: IconeCarta },
   { href: "/admin/adocoes", rotulo: "Adoções", Icone: IconeCasa },
   { href: "/admin/equipe", rotulo: "Equipe", Icone: IconeEquipe, soResponsavel: true },
+  { href: "/admin/conta", rotulo: "Minha conta", Icone: IconeChave },
 ];
 
 export default function Menu({ responsavel }: { responsavel: boolean }) {

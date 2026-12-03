@@ -33,7 +33,10 @@ export const IconeCasa = ({ className }: P) => (
 export const IconeEquipe = ({ className }: P) => (
   <svg {...base} className={className}><circle cx="9" cy="8.5" r="3.2" /><path d="M3 19.5c.6-3.3 3-5 6-5s5.4 1.7 6 5" /><circle cx="17" cy="9.5" r="2.4" /><path d="M16.5 14.7c2.4 0 4 1.3 4.5 4.3" /></svg>
 );
-export const IconeMais = ({ className }: P) => (
+export const IconeChave = ({ className }: P) => (
+  <svg {...base} className={className}><circle cx="8" cy="15" r="3.8" /><path d="m10.8 12.2 8.2-8.2M15.5 7.5l2.5 2.5M13 10l2 2" /></svg>
+);
+export const IconeMais =({ className }: P) => (
   <svg {...base} className={className}><path d="M12 5v14M5 12h14" /></svg>
 );
 export const IconeSair = ({ className }: P) => (
