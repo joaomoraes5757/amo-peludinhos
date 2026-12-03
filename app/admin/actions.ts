@@ -109,8 +109,13 @@ export async function mudarSituacaoAnimal(codigo: string, situacao: string) {
 export async function excluirAnimal(codigo: string) {
   await equipe();
   const db = await supabaseServidor();
-  const { data: animal } = await db.from("animais").select("id").eq("codigo", codigo).maybeSingle();
+  const { data: animal } = await db.from("animais").select("id,situacao").eq("codigo", codigo).maybeSingle();
   if (!animal) redirect("/admin/animais");
+  // Quem está como Adotado fica guardado no histórico (RN02). Para excluir, mude antes a situação.
+  if (animal.situacao === "Adotado") redirect(`/admin/animais/${codigo}?erro=adotado`);
+
+  // Adoção antiga de um animal que voltou a outra situação não pode travar a exclusão: sai junto.
+  await db.from("adocoes").delete().eq("animal_id", animal.id);
 
   const { data: fotos } = await db.from("fotos").select("caminho").eq("animal_id", animal.id);
   const arquivos = (fotos ?? []).map((f) => f.caminho).filter((c: string) => !c.startsWith("/") && !c.startsWith("http"));
