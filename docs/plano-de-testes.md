@@ -1,45 +1,36 @@
 # Plano de testes — Amo Peludinhos Itajaí
 
-Sistema testado: https://amo-peludinhos.vercel.app (versão publicada). Data da execução: 03/12/2026.
-Legenda de **Situação**: ✅ passou · ⏳ falta executar/anexar evidência · ❌ falhou.
-Tipo: **A** = executado por script (resultado copiado da saída do comando) · **M** = executado manualmente no navegador/celular.
+Sistema testado: https://amo-peludinhos.vercel.app (versão publicada). Execução em 03/12/2026.
+Situação: ✅ passou · 🟡 passou em parte (falta a outra metade ou o print) · ⏳ falta executar.
+Os testes verificam fluxos completos; cada um cobre vários requisitos.
 
-## Casos de teste
+| ID | Requisitos | Objetivo | Pré-condições | Passos / dados de entrada | Resultado esperado | Resultado obtido | Situação |
+|---|---|---|---|---|---|---|---|
+| T01 | RF08, RF09, RF18 | Catálogo público, filtros e ficha | Banco com 6 animais Disponíveis, 1 Em processo, 1 Adotado | Abrir `/animais`; filtrar `?especie=Gato`; filtrar Gato + Grande; abrir `/animais/AP-0001` | Só os 6 disponíveis; Gato mostra 3; Gato+Grande mostra “Nenhum animal com esses filtros”; ficha mostra nome e código | 6 cartões (AP-0001 a AP-0006), sem Nina nem Fred; gatos AP-0003, 0004, 0006; Gato+Grande: 0 cartões e a mensagem; ficha 200 com “Thor” e “AP-0001” | ✅ |
+| T02 | RF08, RN02 (entrada inválida) | Animal não disponível ou inexistente não abre | AP-0007 (Em processo), AP-0008 (Adotado) | Abrir `/animais/AP-0007`, `/AP-0008` e `/AP-9999` | Página não encontrada nas três | 404, 404 e 404 | ✅ |
+| T03 | RF11, RF12, RF13, RF14 | Visitante envia interesse e a equipe o vê | Visitante sem login; equipe logada | Em “Quero adotar”: nome, telefone com DDD, e-mail e cidade válidos; enviar; depois abrir **Interessados** no painel | “Interesse enviado!”; o pedido aparece no painel como Pendente | — | ⏳ |
+| T04 | RF12, RNF07 (entrada inválida) | Formulário recusa dados inválidos | Visitante sem login | (a) enviar tudo vazio; (b) e-mail `semarroba` | Erros claros em vermelho; nada é gravado | O banco recusou os dois casos (erro 23514, violação de regra da tabela). Falta o print dos erros na tela | 🟡 |
+| T05 | RNF03 (segurança de acesso) | Área da equipe só abre com login | Sem sessão | Abrir `/admin`, `/admin/animais`, `/admin/solicitacoes`, `/admin/adocoes`, `/admin/equipe`, `/admin/conta` | Todas redirecionam para `/admin/login` | As 6 rotas devolveram 307 para `/admin/login` | ✅ |
+| T06 | RNF04 (LGPD) | Visitante não lê dados pessoais | Chave pública, sem login | Tentar ler as tabelas `solicitacoes`, `adocoes` e `perfis` | Acesso negado | Erro 42501 (permissão negada) nas três | ✅ |
+| T07 | RF19 | Login válido e inválido | Usuário Responsável criado | (a) e-mail e senha corretos; (b) senha errada | (a) abre o painel; (b) “E-mail ou senha inválidos.” | (a) abriu o painel como “Responsável” (print). (b) ainda não executado | 🟡 |
+| T08 | RF01–RF07, RF21 | Ciclo de um animal no painel | Logado; animal de teste | Cadastrar (código automático) → adicionar foto → mudar para “Em processo” e conferir o catálogo → excluir (cancelar e depois confirmar) | Código `AP-000N`; foto no cartão; animal some do catálogo; excluir só após confirmação | Cadastro feito e o animal apareceu no site. Foto, mudança de situação e exclusão ainda não conferidas | 🟡 |
+| T09 | RF14–RF17, RF23, RN01, RN02 | Do interessado à adoção | Interesse do T03 e animal de teste | Interessados → Marcar como concluído; Adoções → registrar adoção; conferir catálogo e histórico | Animal vira Adotado, sai do catálogo e entra no histórico | — | ⏳ |
+| T10 | RF20 | Responsável cria voluntário; voluntário não gerencia a equipe | Logado como Responsável | Equipe → nome e e-mail → Criar acesso; entrar com o voluntário | “Acesso criado!” com e-mail e senha; voluntário sem o menu “Equipe” | Voluntário criado pelo celular, com mensagem de sucesso. Falta conferir o menu do voluntário | 🟡 |
+| T11 | RNF09 (segurança de senha) | Trocar a própria senha, conferindo a atual | Voluntário logado | Minha conta → senha atual errada; depois certa e nova senha; sair e entrar | Errada: “senha atual incorreta”; certa: troca e o novo login funciona | A troca funcionou e o login com a senha nova deu certo (relato do João). Falta o print | 🟡 |
+| T12 | RNF02 (desempenho) | Lista pública em até 3 segundos | Site publicado | Medir o tempo de resposta de `/animais` 5 vezes | Até 3 s | 0,29 · 0,33 · 0,31 · 0,31 · 0,31 s (máximo 0,33 s) | ✅ |
 
-| ID | Requisito | Objetivo | Pré-condições | Passos / dados de entrada | Resultado esperado | Resultado obtido | Tipo | Situação |
-|---|---|---|---|---|---|---|---|---|
-| T01 | RF08 | Catálogo público mostra só animais Disponíveis | Banco com 8 animais: 6 Disponíveis, 1 Em processo (Nina), 1 Adotado (Fred) | Abrir `/animais` sem login | 6 cartões (AP-0001 a AP-0006); Nina e Fred não aparecem | 6 cartões AP-0001…AP-0006; “Nina” e “Fred” aparecem 0 vezes | A | ✅ |
-| T02 | RF09 | Ficha mostra dados e código do animal | Animal AP-0001 Disponível | Abrir `/animais/AP-0001` | Página 200 com nome e código | 200; contém “Thor” e “AP-0001” | A | ✅ |
-| T03 | RF08, RN02 (entrada inválida) | Animal que não está Disponível ou não existe não abre | AP-0007 (Em processo), AP-0008 (Adotado) | Abrir `/animais/AP-0007`, `/AP-0008`, `/AP-9999` | Página não encontrada (404) nas três | 404, 404, 404 | A | ✅ |
-| T04 | RF18 | Filtrar por espécie e porte | Mesmos animais do T01 | `/animais?especie=Gato`; depois `?especie=Gato&porte=Grande` | Só gatos (3); combinação sem resultado mostra “Nenhum animal com esses filtros” | Gatos: AP-0003, AP-0004, AP-0006; Gato+Grande: 0 cartões e a mensagem aparece | A | ✅ |
-| T05 | RF11–RF13 | Enviar interesse com dados válidos | Visitante sem login | Em “Quero adotar”, preencher nome, telefone com DDD, e-mail e cidade; enviar | Mensagem “Interesse enviado!”; aparece em **Interessados** como Pendente | — | M | ⏳ anexar print do formulário enviado e da lista no painel |
-| T06 | RF12, RNF07 (entrada inválida) | Formulário rejeita campos vazios e e-mail inválido | Visitante sem login | (a) enviar tudo vazio; (b) e-mail `semarroba` | Erros claros em vermelho no formulário; o banco também recusa | Banco recusou os dois casos (erro 23514, violação de regra da tabela) | A + M | ✅ banco · ⏳ print dos erros na tela |
-| T07 | RNF03 | Área da equipe só abre com login | Sem sessão | Abrir `/admin`, `/admin/animais`, `/admin/solicitacoes`, `/admin/adocoes`, `/admin/equipe`, `/admin/conta` | Redireciona para `/admin/login` | As 6 rotas devolveram 307 para `/admin/login` | A | ✅ |
-| T08 | RNF04 | Visitante não lê dados pessoais | Chave pública (visitante) | Tentar ler as tabelas `solicitacoes`, `adocoes`, `perfis` | Acesso negado | Erro 42501 (permissão negada) nas três | A | ✅ |
-| T09 | RF19 | Login válido e inválido | Usuário Responsável criado | (a) e-mail e senha corretos; (b) senha errada | (a) abre o painel; (b) “E-mail ou senha inválidos.” | (a) abriu o painel com o perfil “Responsável” (print); (b) — | M | ✅ (a) · ⏳ (b) |
-| T10 | RF01, RF02 | Cadastrar animal com código automático | Logado | Animais → Novo animal; preencher e cadastrar | Animal criado com código `AP-000N` | Animal de teste cadastrado e apareceu no site | M | ✅ · ⏳ print |
-| T11 | RF03 | Enviar foto do animal | Animal de teste cadastrado | Adicionar foto pela tela do animal | “Foto adicionada!” e foto no cartão do site | — (ainda não confirmado se a foto apareceu no cartão do site) | M | ⏳ |
-| T12 | RF07, RF08 | Mudar situação tira o animal do catálogo | Animal de teste Disponível | Mudar para “Em processo” e salvar; abrir `/animais` | Animal some do catálogo | — | M | ⏳ |
-| T13 | RF21 | Excluir animal só após confirmação | Animal de teste | Clicar em Excluir e cancelar; depois confirmar | Cancelar não apaga; confirmar apaga | — | M | ⏳ |
-| T14 | RF14, RF15, RF23 | Ver, concluir e excluir interessado | Interesse do T05 enviado | Interessados → Marcar como concluído → Excluir | Muda para Concluído; excluir pede confirmação | — | M | ⏳ |
-| T15 | RF16, RF17, RN01, RN02 | Registrar adoção | Animal e interessado de teste | Adoções → escolher animal e interessado → Registrar | Animal vira Adotado, sai do catálogo e entra no histórico | — | M | ⏳ |
-| T16 | RF20 | Responsável cria voluntário pelo site | Logado como Responsável | Equipe → nome e e-mail → Criar acesso | “Acesso criado!” com e-mail e senha; pessoa aparece na lista | Voluntário criado pelo celular, apareceu a mensagem de sucesso | M | ✅ · ⏳ print |
-| T17 | RF20 (acesso restrito) | Voluntário não vê a página Equipe | Voluntário de teste criado | Entrar como voluntário | Menu sem “Equipe”; abrir `/admin/equipe` volta ao início | — | M | ⏳ |
-| T18 | RNF02 (desempenho) | Lista pública em até 3 s | Site publicado | Medir o tempo de resposta de `/animais` 5 vezes | ≤ 3 s | 0,29 · 0,33 · 0,31 · 0,31 · 0,31 s (máx. 0,33 s) | A | ✅ |
-| T19 | RNF09 / troca de senha | Trocar a própria senha (com conferência da atual) | Voluntário logado | Minha conta → senha atual errada; depois certa e nova | Errada: “senha atual incorreta”; certa: troca e novo login funciona | Troca funcionou e o login com a nova senha deu certo (relato do João) | M | ✅ · ⏳ print |
+**Resumo:** 12 casos · 5 comprovados por script (T01, T02, T05, T06, T12) · 5 passaram em parte (T04, T07, T08, T10, T11) · 2 por executar (T03, T09). Nenhum falhou no estado final.
+Entradas inválidas: T02, T04, T07(b). Requisitos não funcionais: RNF02, RNF03, RNF04, RNF07, RNF09.
 
-**Resumo parcial:** 19 casos · 12 passaram (7 totalmente comprovados por script; 5 por relato do João, ainda sem print) · 7 por executar (⏳: T05, T11, T12, T13, T14, T15, T17). Nenhum caso falhou no estado final.
-Requisitos não funcionais cobertos: RNF02 (T18), RNF03 (T07), RNF04 (T08), RNF07 (T06), RNF09 (T19).
+## Defeitos encontrados nos testes
 
-## Defeitos encontrados durante os testes (e o que foi feito)
-
-| # | Defeito | Causa | Correção | Situação |
+| # | Defeito | Causa | O que foi feito | Situação |
 |---|---|---|---|---|
-| D1 | O site não conseguia ler os animais (“permission denied”) | O banco novo não libera acesso às tabelas por padrão | Criado `supabase/permissoes.sql` com as permissões do visitante e da equipe | Corrigido |
-| D2 | Criar voluntário mostrava “Não foi possível salvar a pessoa” | A chave de administrador do servidor não tinha permissão nas tabelas | Acrescentadas as permissões em `supabase/permissoes-admin.sql`; testado de novo no celular | Corrigido |
-| D3 | Criar o login e falhar ao salvar o perfil deixaria um acesso “pela metade” | Duas etapas separadas | O sistema apaga o login criado se o perfil falhar; confirmado que sobrou 1 usuário (o do Responsável) | Corrigido |
+| D1 | O site não lia os animais (“permission denied”) | O banco novo não libera acesso às tabelas por padrão | Criado `supabase/permissoes.sql` | Corrigido |
+| D2 | Criar voluntário mostrava “Não foi possível salvar a pessoa” | A chave de administrador do servidor não tinha permissão nas tabelas | Permissões em `supabase/permissoes-admin.sql`; refeito no celular | Corrigido |
+| D3 | Risco de ficar um login criado sem perfil | Criação em duas etapas | O sistema apaga o login se o perfil falhar; ficou só 1 usuário no banco | Corrigido |
 
 ## Observações
-- Testes automatizados com ferramenta própria (Jest, pytest etc.) **não** foram implementados; os casos “A” são scripts de linha de comando e estão descritos acima. Fica como trabalho futuro.
-- RNF05 (dados persistem), RNF06 (Chrome e Edge), RNF01 (achar um animal em 30 s) e RNF10 (backup documentado) ainda não têm caso de teste neste plano.
-- Quando o João enviar os prints, anexar cada um ao caso correspondente (T05, T09, T10…).
+- Os casos comprovados por script são comandos de linha; não há testes automatizados com ferramenta própria (Jest, pytest). Fica como trabalho futuro.
+- Ainda sem caso de teste: RNF01 (achar um animal em 30 s), RNF05, RNF06 (Chrome e Edge) e RNF10 (backup).
+- Para completar: executar T03, T08, T09, T10 e T11 inteiros e anexar os prints, e rodar T04 e T07 pela tela.
