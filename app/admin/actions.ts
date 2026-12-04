@@ -323,15 +323,19 @@ export async function adotarDaSolicitacao(id: string) {
   const db = await supabaseServidor();
 
   const { data: s } = await db.from("solicitacoes").select("id,animal_id").eq("id", id).maybeSingle();
-  if (!s?.animal_id) return; // sem animal escolhido, use a tela Adoções
+  if (!s?.animal_id) redirect("/admin/solicitacoes?erro=sem-animal");
   const { data: animal } = await db.from("animais").select("id,situacao").eq("id", s.animal_id).maybeSingle();
-  if (!animal || animal.situacao === "Adotado") return;
+  if (!animal) redirect("/admin/solicitacoes?erro=sem-animal");
+  if (animal.situacao === "Adotado") redirect("/admin/solicitacoes?erro=ja-adotado");
+
+  // Sobra de uma adoção antiga (animal que voltou a Disponível) bloquearia o novo registro.
+  await db.from("adocoes").delete().eq("animal_id", animal.id);
 
   const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }); // AAAA-MM-DD
   const { error } = await db
     .from("adocoes")
     .insert({ animal_id: animal.id, solicitacao_id: s.id, concluida_em: hoje, observacoes: "" });
-  if (error) return;
+  if (error) redirect("/admin/solicitacoes?erro=falhou");
 
   await db.from("animais").update({ situacao: "Adotado" }).eq("id", animal.id);
   await db.from("solicitacoes").update({ situacao: "Adotou" }).eq("id", s.id);

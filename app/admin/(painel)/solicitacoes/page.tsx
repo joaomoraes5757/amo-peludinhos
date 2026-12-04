@@ -1,13 +1,13 @@
 import Link from "next/link";
 import CartaoSolicitacao, { type Solicitacao } from "@/components/admin/CartaoSolicitacao";
-import { Titulo, Vazio } from "@/components/admin/ui";
+import { Aviso, Titulo, Vazio } from "@/components/admin/ui";
 import { supabaseServidor } from "@/lib/supabase-server";
 
 export const dynamic = "force-dynamic";
 
 const SITUACOES = ["Pendente", "Adotou", "Não adotou"];
 
-export default async function Solicitacoes({ searchParams }: { searchParams: Promise<{ situacao?: string }> }) {
+export default async function Solicitacoes({ searchParams }: { searchParams: Promise<{ situacao?: string; erro?: string }> }) {
   const sp = await searchParams;
   const filtro = SITUACOES.includes(sp.situacao ?? "") ? sp.situacao : undefined;
 
@@ -22,6 +22,17 @@ export default async function Solicitacoes({ searchParams }: { searchParams: Pro
   return (
     <>
       <Titulo sub="Pessoas que preencheram o formulário “Quero adotar” no site.">Interessados</Titulo>
+
+      {sp.erro === "ja-adotado" && (
+        <Aviso tipo="erro">
+          Este animal já consta como Adotado (talvez por outro interessado). Se foi engano, abra o animal e mude a
+          situação dele.
+        </Aviso>
+      )}
+      {sp.erro === "sem-animal" && (
+        <Aviso tipo="erro">Esta solicitação não tem um animal escolhido. Use a tela Adoções para registrar.</Aviso>
+      )}
+      {sp.erro === "falhou" && <Aviso tipo="erro">Não foi possível registrar a adoção agora. Tente de novo.</Aviso>}
 
       <div className="mb-6 flex flex-wrap gap-2">
         {[undefined, ...SITUACOES].map((s) => (
