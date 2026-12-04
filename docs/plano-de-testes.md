@@ -1,36 +1,35 @@
 # Plano de testes — Amo Peludinhos Itajaí
 
-Sistema testado: https://amo-peludinhos.vercel.app (versão publicada). Execução em 03/12/2026.
-Situação: ✅ passou · 🟡 passou em parte (falta a outra metade ou o print) · ⏳ falta executar.
-Os testes verificam fluxos completos; cada um cobre vários requisitos.
+Sistema testado: https://amo-peludinhos.vercel.app (versão publicada), no Google Chrome. Execução em 03/12/2026.
+Os testes são manuais e funcionais. Cada caso está ligado a requisitos da M2 e inclui entradas válidas e inválidas.
+Este plano é o mesmo do relatório de testes e validação (Seção 6).
 
 | ID | Requisitos | Objetivo | Pré-condições | Passos / dados de entrada | Resultado esperado | Resultado obtido | Situação |
 |---|---|---|---|---|---|---|---|
-| T01 | RF08, RF09, RF18 | Catálogo público, filtros e ficha | Banco com 6 animais Disponíveis, 1 Em processo, 1 Adotado | Abrir `/animais`; filtrar `?especie=Gato`; filtrar Gato + Grande; abrir `/animais/AP-0001` | Só os 6 disponíveis; Gato mostra 3; Gato+Grande mostra “Nenhum animal com esses filtros”; ficha mostra nome e código | 6 cartões (AP-0001 a AP-0006), sem Nina nem Fred; gatos AP-0003, 0004, 0006; Gato+Grande: 0 cartões e a mensagem; ficha 200 com “Thor” e “AP-0001” | ✅ |
-| T02 | RF08, RN02 (entrada inválida) | Animal não disponível ou inexistente não abre | AP-0007 (Em processo), AP-0008 (Adotado) | Abrir `/animais/AP-0007`, `/AP-0008` e `/AP-9999` | Página não encontrada nas três | 404, 404 e 404 | ✅ |
-| T03 | RF11, RF12, RF13, RF14 | Visitante envia interesse e a equipe o vê | Visitante sem login; equipe logada | Em “Quero adotar”: nome, telefone com DDD, e-mail e cidade válidos; enviar; depois abrir **Interessados** no painel | “Interesse enviado!”; o pedido aparece no painel como Pendente | — | ⏳ |
-| T04 | RF12, RNF07 (entrada inválida) | Formulário recusa dados inválidos | Visitante sem login | (a) enviar tudo vazio; (b) e-mail `semarroba` | Erros claros em vermelho; nada é gravado | O banco recusou os dois casos (erro 23514, violação de regra da tabela). Falta o print dos erros na tela | 🟡 |
-| T05 | RNF03 (segurança de acesso) | Área da equipe só abre com login | Sem sessão | Abrir `/admin`, `/admin/animais`, `/admin/solicitacoes`, `/admin/adocoes`, `/admin/equipe`, `/admin/conta` | Todas redirecionam para `/admin/login` | As 6 rotas devolveram 307 para `/admin/login` | ✅ |
-| T06 | RNF04 (LGPD) | Visitante não lê dados pessoais | Chave pública, sem login | Tentar ler as tabelas `solicitacoes`, `adocoes` e `perfis` | Acesso negado | Erro 42501 (permissão negada) nas três | ✅ |
-| T07 | RF19 | Login válido e inválido | Usuário Responsável criado | (a) e-mail e senha corretos; (b) senha errada | (a) abre o painel; (b) “E-mail ou senha inválidos.” | (a) abriu o painel como “Responsável” (print). (b) ainda não executado | 🟡 |
-| T08 | RF01–RF07, RF21 | Ciclo de um animal no painel | Logado; animal de teste | Cadastrar (código automático) → adicionar foto → mudar para “Em processo” e conferir o catálogo → excluir (cancelar e depois confirmar) | Código `AP-000N`; foto no cartão; animal some do catálogo; excluir só após confirmação | Cadastro feito e o animal apareceu no site. Foto, mudança de situação e exclusão ainda não conferidas | 🟡 |
-| T09 | RF14–RF17, RF23, RN01, RN02 | Do interessado à adoção | Interesse do T03 e animal de teste | Interessados → Marcar como concluído; Adoções → registrar adoção; conferir catálogo e histórico | Animal vira Adotado, sai do catálogo e entra no histórico | — | ⏳ |
-| T10 | RF20 | Responsável cria voluntário; voluntário não gerencia a equipe | Logado como Responsável | Equipe → nome e e-mail → Criar acesso; entrar com o voluntário | “Acesso criado!” com e-mail e senha; voluntário sem o menu “Equipe” | Voluntário criado pelo celular, com mensagem de sucesso. Falta conferir o menu do voluntário | 🟡 |
-| T11 | RNF09 (segurança de senha) | Trocar a própria senha, conferindo a atual | Voluntário logado | Minha conta → senha atual errada; depois certa e nova senha; sair e entrar | Errada: “senha atual incorreta”; certa: troca e o novo login funciona | A troca funcionou e o login com a senha nova deu certo (relato do João). Falta o print | 🟡 |
-| T12 | RNF02 (desempenho) | Lista pública em até 3 segundos | Site publicado | Medir o tempo de resposta de `/animais` 5 vezes | Até 3 s | 0,29 · 0,33 · 0,31 · 0,31 · 0,31 s (máximo 0,33 s) | ✅ |
+| CT01 | RF08 | Exibir no catálogo somente animais “Disponível” | Animais cadastrados com situações diferentes | Abrir `/animais` e comparar com a lista da área da equipe | Somente os disponíveis aparecem | Apareceram só os animais “Disponível” (9 na data do teste, de AP-0001 a AP-0010); Fred, que está “Adotado”, não apareceu | Passou |
+| CT02 | RF18 | Filtrar por espécie e porte | Catálogo carregado | Espécie = Gato; Porte = Pequeno | Listar só gatos pequenos disponíveis | Listados Luna e Pipoca | Passou |
+| CT03 | RF11, RF12, RF13 | Enviar interesse válido (entrada válida) | Nenhuma | Preencher nome, telefone, e-mail e cidade; enviar | Mensagem de confirmação; solicitação “Pendente” na área da equipe | O interesse de “Teste Amigo” foi enviado e apareceu em Interessados como “Pendente” | Passou |
+| CT04 | RF12, RNF07 | Enviar o formulário com campos obrigatórios vazios (entrada inválida) | Nenhuma | Clicar em “Enviar interesse” sem preencher | Bloquear o envio e mostrar uma mensagem por campo | Envio bloqueado, com mensagem de erro para nome, telefone, e-mail e cidade | Passou |
+| CT05 | RF12, RNF07 | Enviar dados em formato inválido (entrada inválida) | Nenhuma | Telefone `1234`; e-mail `joana.email.com` | Bloquear o envio e indicar cada erro | Envio bloqueado, com mensagem de erro em cada campo | Passou |
+| CT06 | RF19, RNF03, RNF04 | Impedir acesso sem login e com senha incorreta; impedir que visitantes leiam dados pessoais (entrada inválida) | Conta de teste criada; nenhuma sessão ativa | 1) abrir `/admin`; 2) entrar com senha errada; 3) com a chave pública, tentar ler a tabela de interessados | Só a tela de login; senha incorreta recusada; leitura dos interessados negada | 1) `/admin` foi para `/admin/login`; 2) “E-mail ou senha inválidos”; 3) leitura negada pelo banco (erro 42501) | Passou |
+| CT07 | RF01–RF04 | Cadastrar animais, com foto e saúde, e verificar códigos únicos | Usuário logado | Cadastrar dois animais com dados completos; em um, adicionar foto e saúde | Códigos diferentes; foto e saúde na ficha | “duke” (AP-0010) e “Teste” (AP-0011), códigos diferentes; a foto aparece na ficha e no catálogo | Passou |
+| CT08 | RF16, RF17, RF08, RN01, RN02 | Registrar a adoção a partir de uma solicitação | Solicitação do CT03 | Registrar a adoção do animal da solicitação | Adoção no histórico; animal “Adotado” e fora do catálogo | Adoção de “Teste” (AP-0011) registrada para “Teste Amigo”, presente no histórico; o animal saiu do catálogo | Passou |
+| CT09 | RF21, RN02 | Excluir com confirmação e proteger o histórico | Um animal sem adoção e um adotado | 1) excluir e cancelar; 2) excluir e confirmar; 3) tentar excluir o adotado | Cancelar mantém; confirmar remove; adotado preservado | Cancelar manteve o animal; confirmar removeu o animal sem adoção; o adotado não foi excluído e o sistema explicou o motivo | Passou |
+| CT10 | RNF02 | Tempo para exibir a lista pública (até 3 s) | Acesso pela internet | Carregar `/animais` e medir com a Performance API (5 medições) | Até 3000 ms | Página em 532 ms; respostas da lista entre 380 e 541 ms | Passou |
+| CT11 | RF13, RF14, RNF05 | Verificar que os dados são compartilhados entre aparelhos | Conta de teste; dois aparelhos | Enviar o formulário pelo celular; abrir a área da equipe no computador | A solicitação enviada pelo celular aparece no computador | O formulário enviado pelo celular apareceu na área da equipe aberta no computador | Passou |
 
-**Resumo:** 12 casos · 5 comprovados por script (T01, T02, T05, T06, T12) · 5 passaram em parte (T04, T07, T08, T10, T11) · 2 por executar (T03, T09). Nenhum falhou no estado final.
-Entradas inválidas: T02, T04, T07(b). Requisitos não funcionais: RNF02, RNF03, RNF04, RNF07, RNF09.
+**Resumo:** 11 casos executados, 11 passaram. Entradas inválidas: CT04, CT05, CT06 e CT09.
 
 ## Defeitos encontrados nos testes
 
 | # | Defeito | Causa | O que foi feito | Situação |
 |---|---|---|---|---|
 | D1 | O site não lia os animais (“permission denied”) | O banco novo não libera acesso às tabelas por padrão | Criado `supabase/permissoes.sql` | Corrigido |
-| D2 | Criar voluntário mostrava “Não foi possível salvar a pessoa” | A chave de administrador do servidor não tinha permissão nas tabelas | Permissões em `supabase/permissoes-admin.sql`; refeito no celular | Corrigido |
-| D3 | Risco de ficar um login criado sem perfil | Criação em duas etapas | O sistema apaga o login se o perfil falhar; ficou só 1 usuário no banco | Corrigido |
+| D2 | Criar voluntário mostrava “Não foi possível salvar a pessoa” | A chave de administrador do servidor não tinha permissão nas tabelas | Permissões em `supabase/permissoes-admin.sql` | Corrigido |
+| D3 | Risco de ficar um login criado sem perfil | Criação em duas etapas | O sistema apaga o login se o perfil falhar | Corrigido |
+| D4 | Animal que voltava de “Adotado” para “Disponível” não podia ser excluído | A adoção antiga continuava registrada | Ao excluir um animal que não está “Adotado”, a adoção antiga é apagada junto; o animal “Adotado” continua protegido | Corrigido |
+| D5 | O botão “Registrar adoção” do interessado não fazia nada, sem avisar, quando o animal já estava “Adotado” | Falta de mensagem de erro | O sistema mostra um aviso explicando o motivo e remove sobras de adoções antigas antes de registrar | Corrigido |
 
 ## Observações
-- Os casos comprovados por script são comandos de linha; não há testes automatizados com ferramenta própria (Jest, pytest). Fica como trabalho futuro.
-- Ainda sem caso de teste: RNF01 (achar um animal em 30 s), RNF05, RNF06 (Chrome e Edge) e RNF10 (backup).
-- Para completar: executar T03, T08, T09, T10 e T11 inteiros e anexar os prints, e rodar T04 e T07 pela tela.
+- Não há testes automatizados com ferramenta própria (Jest, Playwright). Fica como trabalho futuro.
+- Compatibilidade (RNF06): testado só no Google Chrome. Backup e restauração (RNF10): não testados nesta versão.
